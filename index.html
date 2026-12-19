@@ -12,8 +12,15 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #viewport{position:fixed;inset:0}
 #viewport canvas{display:block;width:100%;height:100%;cursor:crosshair}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
-.card{background:rgba(12,18,26,.74);border:1px solid rgba(214,180,116,.22);
-  border-radius:10px;backdrop-filter:blur(7px);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.card{background:rgba(12,18,26,.68);border:1px solid rgba(214,180,116,.20);
+  border-radius:10px;backdrop-filter:blur(6px);box-shadow:0 6px 20px rgba(0,0,0,.22)}
+#hud.hud-collapsed #topLeft,#hud.hud-collapsed #minimapWrap,#hud.hud-collapsed #logBox,
+#hud.hud-collapsed #hintBar,#hud.hud-collapsed #nearby{display:none!important}
+#hudPeek{display:none;position:absolute;top:14px;left:14px;align-items:center;gap:10px;
+  padding:8px 14px;pointer-events:auto;cursor:pointer;font-size:12px;color:#c8d2da}
+#hud.hud-collapsed #hudPeek{display:flex}
+#hudPeek .pk-stars{font-size:15px;letter-spacing:1px}
+#hudPeek .pk-key{color:#ffd27a;font-weight:700}
 #topLeft{position:absolute;top:14px;left:14px;width:298px;padding:12px 14px}
 .title-mini{font-size:12px;letter-spacing:3px;color:#d8b877;margin-bottom:8px;font-weight:700}
 .row{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin:5px 0;gap:8px}
@@ -120,10 +127,15 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 @keyframes wf{0%{opacity:0;transform:translateX(-50%) scale(.8)}
   25%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0}}
 .overlay{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+  overflow-y:auto;padding:16px 0;
   background:radial-gradient(ellipse at 50% 35%,rgba(18,28,40,.52),rgba(6,10,16,.82))}
-.overlay .panel{width:min(680px,92vw);padding:30px 34px;border-radius:14px;
+.overlay .panel{width:min(680px,92vw);max-height:calc(100vh - 32px);overflow-y:auto;
+  padding:30px 34px;border-radius:14px;
   background:rgba(10,16,24,.86);border:1px solid rgba(214,180,116,.30);
   box-shadow:0 20px 80px rgba(0,0,0,.6);text-align:center}
+.start-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:6px 0 18px;
+  position:sticky;top:-14px;z-index:2;padding:10px 0;background:rgba(10,16,24,.94)}
+.start-actions .btn{margin:0}
 .game-title{font-family:"Songti SC","SimSun",serif;font-size:52px;letter-spacing:10px;
   color:#f4e3bd;margin:0 0 6px;text-shadow:0 0 34px rgba(214,170,90,.35)}
 .game-sub{font-size:13px;letter-spacing:5px;color:#d8b877;margin-bottom:20px}
@@ -192,7 +204,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <div class="row"><span class="k">游戏币</span><span class="v big" id="hudMoney">¥1,500</span></div>
     <div class="row"><span class="k">生命</span><span class="v" id="hudHpText">100 / 100</span></div>
     <div class="hpwrap"><div id="hudHpBar"></div></div>
-    <div class="row"><span class="k">通缉</span><span class="stars s0" id="hudStars">☆☆☆☆☆</span></div>
+    <div class="row"><span class="k">心机值</span><span class="stars s0" id="hudStars">☆☆☆☆☆</span></div>
     <div class="tiny" id="hudWantedTier">无通缉</div>
     <div class="tiny" id="hudDecay">风平浪静</div>
     <div class="row" style="margin-top:8px"><span class="k">武器</span><span class="v" id="hudWeapon">徒手</span>
@@ -214,9 +226,15 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <div id="mapCaption">朝向上方 · 实时态势</div>
   </div>
   <div id="logBox" class="card"><div id="logList"></div></div>
-  <div id="hintBar" class="card"><b>自动视角</b> · 鼠标移动即平滑转头　<b>默认奔跑</b>　<b>WASD</b> 移动（Shift 步行）　<b>左键</b> 攻击　<b>E</b> 进入　<b>R</b> 抢劫　<b>Q</b> 买武器　<b>V</b> 载具商城　<b>F</b> 上下车　<b>1–6</b> 换武器　<b>K</b> 开发者　<b>H</b> 帮助</div>
+  <div id="hintBar" class="card"><b>自动视角</b> · 鼠标移动即平滑转头　<b>默认奔跑</b>　<b>WASD</b> 移动（Shift 步行）　<b>左键</b> 攻击　<b>E</b> 进入　<b>R</b> 抢劫　<b>Q</b> 买武器　<b>V</b> 载具商城　<b>F</b> 上下车　<b>1–6</b> 换武器　<b>T</b> 折叠/展开侧栏　<b>K</b> 开发者　<b>H</b> 帮助</div>
   <div id="nearby" class="card">
     <div id="nearbyTitle"></div><div id="nearbyBody"></div><div id="nearbyHint"></div>
+  </div>
+  <div id="hudPeek" class="card" title="按 T 或点击展开侧栏">
+    <span class="pk-stars stars s0" id="pkStars">☆☆☆☆☆</span>
+    <span id="pkMoney">¥1,500</span>
+    <span id="pkHp">100 / 100</span>
+    <span class="pk-key">T 展开</span>
   </div>
   <div id="crosshair"></div>
 </div>
@@ -287,6 +305,11 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   <div class="panel">
     <h1 class="game-title">雾港山城</h1>
     <div class="game-sub">H I L L C I T Y　·　开放世界原型</div>
+    <div class="start-actions">
+      <button class="btn" id="btnNew">开始新游戏</button>
+      <button class="btn ghost" id="btnContinue">继续上次存档</button>
+      <button class="btn ghost" id="btnHelp">操作说明</button>
+    </div>
     <p class="lead">一座建在起伏山脊上的密集城市：坡道顺着山势延伸，住宅、写字楼与商铺沿街排布，霓虹在入夜后亮起。<br>
     这里的居民有<b>自己的住所与工位</b>，按时钟通勤、上班、返家；街区向四方<b>无限程序化延伸</b>，离开后再回来，一切保持原样。<br>
     <b>第一人称</b>走在街上：<b>鼠标移动即自动平滑转头</b>、<b>默认奔跑</b>（按住 Shift 才步行），无需点击或拖拽；原有的指针锁定、右键拖动与方向键转视角依旧可用。可在武器店或按 <b>Q</b> 用钱财买装备，按 <b>V</b> 逛载具商城、按 <b>F</b> 上下车，也能走进任何一栋楼的独立房间。<b>通缉每 60 秒自动降 1 星</b>，警力随星级升级到重武装，但一星时警员只有警棍。<br>
@@ -294,7 +317,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     街上并不安静：所有攻击都是<b>范围伤害</b>，会波及目标周围的人；路人被路人打了会反击并锁定对方，打了警员会被<b>首要追捕</b>，
     警员误伤同伴则当场<b>内讧</b>、不再协同。偶尔出没的<b>醉鬼 / 混混</b>会突然袭击附近单位，随即被列入通缉，警员优先处理通缉目标。<br>
     犯罪不再当场升星：<b>阶段1 攻击发生</b>只登记犯罪行为，<b>阶段2 报警途中</b>路过的市民头顶亮起感叹号、跑向最近的警局，
-    这期间<b>心机值（通缉星级）保持不变</b>；只有<b>阶段3 市民成功到达警局</b>报案，才按当前犯罪行为把心机值提升至应有等级。
+    这期间<b>★ 星级保持不变</b>；只有<b>阶段3 市民成功到达警局</b>报案，才按当前犯罪行为把星级提升至应有等级。
     目击者被击倒、超时或中途被打断，这次犯罪就报不成案。<br>
     驾驶载具时车身与<b>前方挡风玻璃自动透明化</b>，第一人称视野不再被车壳遮挡；按 <b>K</b> 可打开开发者面板。</p>
     <div class="sysgrid">
@@ -306,11 +329,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       <div><b>06 经济犯罪</b>武器店 · 抢劫店铺/路人/路边车 · 车主追杀 ≤120s · 钱财与存档</div>
       <div><b>07 载具系统</b>普通车 / 机枪武装车 / 导弹飞机 · 耐久与价格递增</div>
       <div><b>08 混战通缉</b>范围伤害 · 反击/首要目标 · 警员内讧 · 醉鬼通缉</div>
-      <div><b>09 目击报警</b>攻击发生 → 市民报警途中 → 抵达警局才升星 · 心机值延迟结算</div>
+      <div><b>09 目击报警</b>攻击发生 → 市民报警途中 → 抵达警局才升星 · 星级延迟结算</div>
     </div>
-    <button class="btn" id="btnNew">开始新游戏</button>
-    <button class="btn ghost" id="btnContinue">继续上次存档</button>
-    <button class="btn ghost" id="btnHelp">操作说明</button>
     <div class="foot">纯离线单文件原型 · Three.js 本地内联 · 无外部依赖<br>
     内容为风格化几何城市与抽象对抗表现，不含写实暴力描写；城市与角色均为原创程序化生成。</div>
   </div>
@@ -2604,7 +2624,7 @@ function registerCrime(label, add, x, z) {
   if (!runners.length) { failCrime(crime, '没有可用目击市民'); return crime; }
   crime.phase = WITNESS_PHASE.REPORTING;
   logMsg('阶段1 攻击发生 · ' + crime.label + '：' + runners.length +
-         ' 名市民目击，头顶感叹号赶往警局（阶段2 报警途中，心机值不变）', 'warn');
+         ' 名市民目击，头顶感叹号赶往警局（阶段2 报警途中，★ 星级不变）', 'warn');
   floatText(cx, groundHeight(cx, cz) + 3.4, cz, '目击！', '#ffb03a');
   sfx('alert');
   return crime;
@@ -2657,9 +2677,9 @@ function settleWitnessReport(id, reason) {
     }
   } else if (reason !== 'state') {
     if (reason === 'timeout')
-      logMsg((e ? e.spec.name : '目击者') + ' 报警超时（' + WITNESS.REPORT_TIMEOUT + 's）· 心机值不变', 'info');
+      logMsg((e ? e.spec.name : '目击者') + ' 报警超时（' + WITNESS.REPORT_TIMEOUT + 's）· ★ 星级不变', 'info');
     else if (reason === 'interrupted' || reason === 'witnessGone')
-      logMsg('目击者中止报警 · 该次犯罪不提升心机值', 'info');
+      logMsg('目击者中止报警 · 该次犯罪不提升 ★ 星级', 'info');
     if (crime && !crime.runnerIds.size) {
       pendingCrimes.delete(crime.id);
       logMsg(crime.label + ' 报警失败 · 通缉星级保持不变', 'info');
@@ -3827,6 +3847,25 @@ function showWantedFlash() {
 }
 
 const STAR_CHARS = (n) => n > 0 ? '★'.repeat(n) + '☆'.repeat(5 - n) : '☆☆☆☆☆';
+
+/* ---------- T 键统一折叠 / 展开所有侧边任务栏 ----------
+   只切 #hud 的 class，不改动任何卡片的 DOM 与内联 display：
+   展开后小地图、附近信息、载具 HUD 等原有显隐状态原样恢复。
+   折叠态留一条极简状态条，保留星级 / 钱财 / 生命与展开入口。 */
+const HUD_COLLAPSE_KEY = 'hillcity_hud_collapsed';
+let hudCollapsed = false;
+function applyHudCollapse(on) {
+  hudCollapsed = !!on;
+  const hud = $('hud');
+  if (hud) hud.className = hudCollapsed ? 'hud-collapsed' : '';
+  try { localStorage.setItem(HUD_COLLAPSE_KEY, hudCollapsed ? '1' : '0'); } catch (e) {}
+  updateHUD();
+}
+function toggleHudCollapse() {
+  applyHudCollapse(!hudCollapsed);
+  if (hudCollapsed) logMsg('侧栏已折叠 · 按 T 或点击左上状态条展开', 'info');
+}
+
 function updateHUD() {
   $('hudMoney').textContent = devMoneyLabel();
   const hp = clamp(S.player.hp / S.player.maxHp, 0, 1);
@@ -3837,7 +3876,15 @@ function updateHUD() {
   $('hudStars').className = 'stars s' + S.stars;
   const ws = witnessStatus();
   $('hudWantedTier').textContent = (S.stars ? POLICE_TIERS[S.stars].label : '无通缉') +
-    (ws.pending ? ' · 目击报警 ' + ws.runners + ' 人赶往警局（未到案，心机值不变）' : '');
+    (ws.pending ? ' · 报警途中 ' + ws.runners + ' 人 · 星级不变' : '');
+  const pk = $('hudPeek');
+  if (pk) {
+    const ps = $('pkStars');
+    ps.textContent = STAR_CHARS(S.stars);
+    ps.className = 'pk-stars stars s' + S.stars;
+    $('pkMoney').textContent = devMoneyLabel();
+    $('pkHp').textContent = Math.ceil(S.player.hp) + ' / ' + S.player.maxHp;
+  }
   const w = WEAPONS[S.weapon];
   $('hudWeapon').textContent = w.name;
   $('hudAmmo').textContent = w.ammoType ? (S.ammo[w.ammoType] + ' 发') : '无限';
@@ -4175,7 +4222,8 @@ function updateHelp() {
     '<div class="hrow"><b>室内</b>：空间已扩大，WASD 可在四个独立房间间走动；' +
     '走出房屋有效范围足够远会<b>强制退出</b>并移出房子恢复室外状态</div>' +
     '<div class="hrow"><b>居民住宅</b>：屋内住户会惊慌颤抖并喊出「请你出去」等台词要求离开</div>' +
-    '<div class="hrow"><b>M</b> 小地图　<b>H</b> 帮助　<b>P</b> 画质　<b>Esc</b> 暂停</div>' +
+    '<div class="hrow"><b>T</b> 一键折叠 / 展开全部侧边任务栏（折叠后左上状态条仍显示 ★ 星级 / 钱财 / 生命，按 T 或点击展开）　' +
+    '<b>M</b> 小地图　<b>H</b> 帮助　<b>P</b> 画质　<b>Esc</b> 暂停</div>' +
     '<hr><div class="hrow dim">规则：拳头 2 下击倒路人，刀 / 棍棒 / 手枪 / 炸药 / 火箭筒 1 下击倒并自动获得其全部钱财；' +
     '玩家手枪 <b>1 发</b>即可制服警员；反过来警员要<b>累计 50 发命中</b>才能制服角色（HUD 显示进度）；' +
     '一星通缉时警员只配警棍；驾驶载具时外部伤害改扣载具耐久，不累计警员命中。</div>' +
@@ -4192,12 +4240,12 @@ function updateHelp() {
     '<div class="hrow dim"><b>劫车与车主追杀</b>：室外靠近路边车按 <b>R</b> 即可抢车并自动上车（获得车内财物 + 2 星），' +
     '车主随即进入<b>追杀状态</b>，最长 <b>' + CARJACK.OWNER_PURSUE_MAX + ' 秒</b>；' +
     '超时 / 车主倒地 / 车主离开模拟区 / 重玩 / 读档一律自动结束并恢复正常日程行为，HUD 显示剩余秒数。参数集中在 CARJACK。</div>' +
-    '<hr><div class="hrow dim"><b>目击报警三阶段（犯罪设定）</b>：攻击路人<b>不会立即增加通缉星级（心机值）</b>。' +
+    '<hr><div class="hrow dim"><b>目击报警三阶段（犯罪设定）</b>：心机值以 <b>★☆ 星级</b>展示，攻击路人<b>不会立即点亮 ★</b>。' +
     '<b>阶段1 攻击发生</b>只登记犯罪行为并触发目击事件；<b>阶段2 报警途中</b>附近市民头顶出现感叹号、' +
-    '以 ' + WITNESS.REPORT_SPEED + ' 倍日常步速跑向最近的警局，此期间心机值严格保持不变（自动降星计时同步冻结），' +
+    '以 ' + WITNESS.REPORT_SPEED + ' 倍日常步速跑向最近的警局，此期间 ★ 星级严格保持不变（自动降星计时同步冻结），' +
     'HUD 与小地图显示报警人数，最长 ' + WITNESS.REPORT_TIMEOUT + ' 秒；' +
-    '<b>阶段3 到达警局</b>（距警局门口 ≤' + WITNESS.ARRIVE_D + 'm）才按该犯罪行为把心机值提升至应有等级。' +
-    '目击者被击倒 / 中断 / 超时 / 无目击者 / 无警局，或游戏结束 / 重玩 / 读档，一律视为报警失败，心机值不变。' +
+    '<b>阶段3 到达警局</b>（距警局门口 ≤' + WITNESS.ARRIVE_D + 'm）才按该犯罪行为把 ★ 星级提升至应有等级。' +
+    '目击者被击倒 / 中断 / 超时 / 无目击者 / 无警局，或游戏结束 / 重玩 / 读档，一律视为报警失败，★ 星级不变。' +
     '搜索半径 ' + WITNESS.SEARCH_RANGE + 'm、同时最多 ' + WITNESS.MAX_RUNNERS + ' 人，参数集中在 WITNESS。</div>' +
     '<hr><div class="hrow dim"><b>战斗与通缉扩展</b>：路人 / 警员 / 玩家攻击均为范围伤害，' +
     '以命中点为中心覆盖周围单位（路人 ' + COMBAT.AOE_RADIUS.npc + 'm、警员 ' + COMBAT.AOE_RADIUS.police +
@@ -4271,6 +4319,8 @@ function bindInput() {
       else togglePause();
       return;
     }
+    // T 键统一折叠 / 展开所有侧边任务栏；不写入 S.keys，避免与移动 / 自动视角状态耦合
+    if (e.code === 'KeyT') { toggleHudCollapse(); return; }
     setKey(e, true);
   });
   document.addEventListener('keyup', e => setKey(e, false));
@@ -4367,6 +4417,10 @@ function bindInput() {
   };
   window.addEventListener('beforeunload', () => { if (S.state !== 'IDLE') writeSave(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && S.state !== 'IDLE') writeSave(); });
+  // 折叠态极简状态条也可点击展开；上次会话的折叠偏好在本次会话继续生效
+  $('hudPeek').onclick = () => applyHudCollapse(false);
+  try { applyHudCollapse(localStorage.getItem(HUD_COLLAPSE_KEY) === '1'); }
+  catch (e) { applyHudCollapse(false); }
   updateHelp();
 }
 
